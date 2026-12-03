@@ -124,7 +124,7 @@ flowchart LR
 | Firebase (server) | `firebase-admin` / `firebase-functions` (2nd generation) | 12.7.0 / 6.6.0 |
 | AI | Anthropic SDK `@anthropic-ai/sdk` | 0.115.0 |
 | Models (`functions/src/model.ts`) | `MODEL` for chat, LinkedIn drafts and invoice descriptions; `LIGHT_MODEL` for briefings and headlines | `claude-sonnet-5-5` / `claude-haiku-5-5` |
-| Voice | ElevenLabs text-to-speech through `fetch` | `eleven_turbo_v2_5` |
+| Voice | ElevenLabs text-to-speech through `fetch`; voice IDs and model in `functions/src/voice.ts` | `eleven_flash_v2_5` |
 | MCP | `@modelcontextprotocol/sdk`, run with `tsx` | 1.30.0 |
 | Markdown | `marked` | 17.0.4 |
 | Tests | Karma + Jasmine, `node:test`, `@firebase/rules-unit-testing`, on the Firebase emulators | Karma 6.4.4 |
@@ -205,7 +205,7 @@ All routes load lazily: `/login`, `/contacts`, `/journal` and `/` (dashboard). N
 | `contacts`, `companies`, `contactNotes`, `contactLinks`, `contactLinkDismissals` | People, companies, notes, and links to emails, meetings, texts and calls | Read and write when signed in | Web app, tools, Mac contacts jobs |
 | `journal`, `journalDays/{YYYY-MM-DD}` | Work journal items and daily totals per client | Read only | Mac work-journal job, `journalItems` |
 | `briefings` | `live`, `headlines`, and dated archives | Read only | Briefing and headlines functions |
-| `alerts` | Alerts such as the invoice reminder | Read and dismiss | `invoiceReminder` |
+| `alerts` | Alerts such as the invoice reminder and a voice ElevenLabs is removing | Read and dismiss | Briefing functions, `invoiceReminder`, `voiceRemovalCheck` |
 | `calendarEvents` | Mirror of the next 7 days of 7 Apple calendars | Read only | `calendar-sync` on the Mac |
 | `pendingCalendarActions` | Calendar create and move requests | Read only | Tools; applied by `calendar-sync` |
 | `pendingDesktopActions` | Mail search, read and draft, and spoken alerts | Read only | Tools and `onCalendarChange`; applied by `desktop-bridge` |
@@ -239,6 +239,7 @@ All functions are in `us-central1`. There are no `onCall` functions: every HTTP 
 | `linkedinRefresh`, `linkedinDraft` | Schedule (daily; Thursday) | Reads the post queue from the `fractional-tech-advisory` repo and drafts next Tuesday's post |
 | `linkedinAction` | HTTPS | Dashboard card actions for the post |
 | `invoiceReminder` | Schedule, 09:00 ET, days 5–7 | Raises an alert when last month is not yet invoiced |
+| `voiceRemovalCheck` | Schedule, 07:15 ET daily | Reads MAISIE's four voices from ElevenLabs and raises an alert when one is scheduled for removal, is gone, or cannot be checked |
 
 Environment variable names: `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `FINNHUB_API_KEY`, `LINKEDIN_QUEUE_PAT`, `MAISIE_PAT`.
 
