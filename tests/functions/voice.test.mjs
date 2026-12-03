@@ -97,6 +97,19 @@ describe('Voice removal check', () => {
     assert.match(alert.message, /no longer has/);
   });
 
+  it('treats voice_not_found under another status as a voice that is gone', async () => {
+    globalThis.fetch = async (url, init) => {
+      if (!String(url).startsWith('https://api.elevenlabs.io/')) return realFetch(url, init);
+      if (String(url).endsWith(SALLY)) {
+        return new Response(JSON.stringify({ detail: { status: 'voice_not_found', message: 'not found' } }), { status: 400 });
+      }
+      return new Response(JSON.stringify({ name: 'Some voice', sharing: null }), { status: 200 });
+    };
+    await checkVoiceRemovals(db(), 'test-key', NOW);
+
+    assert.match((await read('alerts/voice-removal-female-british')).message, /no longer has/);
+  });
+
   it('says so when the API key cannot read voices', async () => {
     serve(Object.fromEntries(Object.values(ELEVENLABS_VOICE_ID).map(id => [id, 401])));
     await checkVoiceRemovals(db(), 'test-key', NOW);

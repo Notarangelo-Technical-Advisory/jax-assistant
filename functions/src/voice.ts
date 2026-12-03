@@ -99,7 +99,10 @@ export async function checkVoiceRemovals(
       return;
     }
 
-    if (response.status === 404) {
+    // ElevenLabs may report a missing voice as `voice_not_found` in the body
+    // under a status other than 404, so either one means the voice is gone.
+    const body = response.ok ? "" : await response.text().catch(() => "");
+    if (response.status === 404 || body.includes("voice_not_found")) {
       await raiseAlert(db, alertId, "voice-removal",
         `ElevenLabs no longer has MAISIE's ${label} (voice ID ${voiceId}). ` +
         "Choose a replacement voice.", today);
