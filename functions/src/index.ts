@@ -16,6 +16,7 @@ import {moveJournalItems} from "./tools/journal";
 import {refreshWeek, draftIfIdea, approvePost, markPosted, writeDraft, saveDraftText} from "./linkedin";
 // Every "what day is it" question here is "what day is it in Norwell" — see et-time.ts.
 import {ET_ZONE, etDateKey, etDayStart, etNextDayStart, etDayParts} from "./et-time";
+import {ELEVENLABS_VOICE_ID, TTS_MODEL, checkVoiceRemovals} from "./voice";
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -34,12 +35,7 @@ async function verifyAuth(
 }
 
 // ─── TTS: ElevenLabs proxy (same pattern as Solomon) ───────────
-const ELEVENLABS_VOICE_ID: Record<string, string> = {
-  "female-american": "WyFXw4PzMbRnp8iLMJwY",
-  "male-american": "ZoiZ8fuDWInAcwPXaVeq",
-  "female-british": "kBag1HOZlaVBH7ICPE8x",
-  "male-british": "onwK4e9ZLuTAKqWW03F9",
-};
+// The voice IDs and the model are in voice.ts.
 
 /**
  * Turn text into MP3 bytes via ElevenLabs.
@@ -73,7 +69,7 @@ async function synthesizeToBuffer(
         },
         body: JSON.stringify({
           text,
-          model_id: "eleven_turbo_v2_5",
+          model_id: TTS_MODEL,
           voice_settings: {stability: 0.5, similarity_boost: 0.75},
         }),
       }
@@ -126,7 +122,7 @@ export const synthesizeSpeech = onRequest(
           },
           body: JSON.stringify({
             text,
-            model_id: "eleven_turbo_v2_5",
+            model_id: TTS_MODEL,
             voice_settings: {stability: 0.5, similarity_boost: 0.75},
           }),
         }
@@ -1504,5 +1500,26 @@ export const invoiceReminder = onSchedule(
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
       });
     }
+  }
+);
+
+// ─── Scheduled: Voice removal check (daily, 07:15 ET) ───────────
+//
+// Warns on the dashboard when ElevenLabs schedules one of MAISIE's voices for
+// removal. After the 07:00 briefing, which deletes undismissed alerts from
+// earlier days, so the warning comes back each day until it is fixed.
+export const voiceRemovalCheck = onSchedule(
+  {
+    schedule: "15 7 * * *",
+    timeZone: "America/New_York",
+    region: "us-central1",
+  },
+  async () => {
+    const apiKey = process.env.ELEVENLABS_API_KEY;
+    if (!apiKey) {
+      console.error("[voiceRemovalCheck] ELEVENLABS_API_KEY not configured");
+      return;
+    }
+    await checkVoiceRemovals(db, apiKey, new Date());
   }
 );
